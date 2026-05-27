@@ -1,0 +1,15 @@
+FROM vllm/vllm-openai:latest
+
+ENV VLLM_LOGGING_LEVEL=INFO
+ENV NVIDIA_DRIVER_CAPABILITIES=compute,utility
+
+# Copy model từ project root vào image
+COPY data/models/chandra-ocr-2 /model
+
+# Copy startup script
+COPY deployment/chandra2/start-vllm.sh /usr/local/bin/start-vllm.sh
+RUN chmod +x /usr/local/bin/start-vllm.sh
+
+EXPOSE 8002
+
+ENTRYPOINT ["/usr/local/bin/start-vllm.sh"]

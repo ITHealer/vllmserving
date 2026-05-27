@@ -1,0 +1,21 @@
+FROM vllm/vllm-openai:latest
+
+ENV VLLM_LOGGING_LEVEL=INFO
+ENV NVIDIA_DRIVER_CAPABILITIES=compute,utility
+ENV MODEL_PATH=/model
+ENV HF_HUB_ENABLE_HF_TRANSFER=1
+
+# Install vLLM audio extras matching the version already in the base image
+RUN VLLM_VERSION="$(python3 -c 'import vllm; print(vllm.__version__)')" && \
+    uv pip install --system "vllm[audio]==${VLLM_VERSION}"
+
+RUN python3 -m pip install --no-cache-dir -U "huggingface_hub[cli]>=0.34.0,<1.0"
+
+RUN hf download Qwen/Qwen3-ASR-0.6B --local-dir /model
+
+COPY deployment/qwen3-asr-06B/start-vllm.sh /usr/local/bin/start-vllm.sh
+RUN chmod +x /usr/local/bin/start-vllm.sh
+
+EXPOSE 8000
+
+ENTRYPOINT ["/usr/local/bin/start-vllm.sh"]

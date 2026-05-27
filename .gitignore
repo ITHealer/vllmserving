@@ -1,0 +1,32 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Project ignore
+.env
+.claude/
+data/
+.codex
+.venv
+.env
+logs/
+codesynth*
+test_*.py
+models/
+PROB*
+scenario*
+logs.log
+logs.log.*
+CLAUDE.md
+# dotfiles
+.*
+!.gitignore
+!.python-version
+!.dockerignoremodels/

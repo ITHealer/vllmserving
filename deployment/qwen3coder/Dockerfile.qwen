@@ -1,0 +1,17 @@
+FROM vllm/vllm-openai:latest
+
+ENV VLLM_LOGGING_LEVEL=INFO
+ENV NVIDIA_DRIVER_CAPABILITIES=compute,utility
+ENV MODEL_PATH=/model
+ENV HF_HUB_ENABLE_HF_TRANSFER=1
+
+# Cài hf CLI để initContainer dùng hf download
+RUN python3 -m pip install --no-cache-dir -U "huggingface_hub[cli]>=0.34.0,<1.0"
+
+# Copy startup script
+COPY deployment/qwen3coder/start-vllm.sh /usr/local/bin/start-vllm.sh
+RUN chmod +x /usr/local/bin/start-vllm.sh
+
+EXPOSE 8000
+
+ENTRYPOINT ["/usr/local/bin/start-vllm.sh"]

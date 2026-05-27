@@ -1,0 +1,303 @@
+services:
+  gemma4:
+    image: vllm/vllm-openai:gemma4
+    container_name: gemma4-26b-a4b-awq-vllm
+
+    profiles: [ gemma4 ]
+
+    ipc: host
+    network_mode: host
+    restart: "no"
+
+    environment:
+      HF_TOKEN: ${HF_TOKEN:-}
+      HUGGING_FACE_HUB_TOKEN: ${HF_TOKEN:-}
+      VLLM_LOGGING_LEVEL: INFO
+      NVIDIA_VISIBLE_DEVICES: "0,1"
+      NVIDIA_DRIVER_CAPABILITIES: "compute,utility"
+
+    volumes:
+      - /home/user/Workspace/kan/vllm-serving/data/models/gemma-4-26B-A4B-it-AWQ-4bit:/model
+      - /home/user/.cache/huggingface:/root/.cache/huggingface
+
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: [ "0" ]
+              capabilities: [ gpu ]
+
+    command:
+      - /model
+      - --served-model-name
+      - gemma-4-26b-a4b-it-awq-4bit
+      - --tensor-parallel-size
+      - "1"
+      - --trust-remote-code
+      - --max-model-len
+      - 16K
+      - --kv-cache-dtype
+      - auto
+      - --gpu-memory-utilization
+      - "0.6"
+      - --max-num-seqs
+      - "4"
+      - --max-num-batched-tokens
+      - "1024"
+      - --enable-auto-tool-choice
+      - --tool-call-parser
+      - gemma4
+      - --reasoning-parser
+      - gemma4
+      - --reasoning-config
+      - '{"reasoning_start_str":"<|channel>thought\n","reasoning_end_str":"<channel|>"}'
+      - --chat-template
+      - /vllm-workspace/examples/tool_chat_template_gemma4.jinja
+      - --default-chat-template-kwargs
+      - '{"enable_thinking": true}'
+      - --async-scheduling
+      - --dtype
+      - auto
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8001"
+      - --generation-config
+      - vllm
+
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -fsS http://127.0.0.1:8000/health || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  qwen36:
+    image: vllm/vllm-openai:latest
+    container_name: qwen36-35b-a3b-awq-vllm
+
+    profiles: [ qwen36 ]
+
+    ipc: host
+    network_mode: host
+    restart: "no"
+
+    environment:
+      VLLM_LOGGING_LEVEL: INFO
+      NVIDIA_VISIBLE_DEVICES: "0,1"
+      NVIDIA_DRIVER_CAPABILITIES: "compute,utility"
+
+    volumes:
+      - /home/user/Workspace/kan/vllm-serving/data/models/Qwen3.6-35B-A3B-AWQ-4bit:/model
+      - /home/user/.cache/huggingface:/root/.cache/huggingface
+
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: [ "0", "1" ]
+              capabilities: [ gpu ]
+
+    command:
+      - /model
+      - --served-model-name
+      - qwen3.6-35b-a3b-awq-4bit
+
+      - --tensor-parallel-size
+      - "2"
+      - --trust-remote-code
+
+      - --max-model-len
+      - 256K
+
+      - --kv-cache-dtype
+      - auto
+      - --gpu-memory-utilization
+      - "0.95"
+
+      - --max-num-seqs
+      - "16"
+      - --max-num-batched-tokens
+      - "1024"
+
+      - --enable-auto-tool-choice
+      - --tool-call-parser
+      - qwen3_coder
+
+      - --reasoning-parser
+      - qwen3
+      - --reasoning-config
+      - '{"reasoning_start_str":"<think>","reasoning_end_str":"</think>"}'
+
+      - --default-chat-template-kwargs
+      - '{"enable_thinking": true}'
+
+      - --async-scheduling
+      - --dtype
+      - auto
+
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+
+      - --generation-config
+      - vllm
+
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -fsS http://127.0.0.1:8000/health || exit 1" ]
+      interval: 60s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  qwen3coder:
+    image: vllm/vllm-openai:latest
+    container_name: qwen3-coder-30b-a3b-awq-vllm
+
+    profiles: [ qwen3coder ]
+
+    ipc: host
+    network_mode: host
+    restart: "no"
+
+    environment:
+      HF_TOKEN: ${HF_TOKEN:-}
+      HUGGING_FACE_HUB_TOKEN: ${HF_TOKEN:-}
+      VLLM_LOGGING_LEVEL: INFO
+      NVIDIA_VISIBLE_DEVICES: "0,1"
+      NVIDIA_DRIVER_CAPABILITIES: "compute,utility"
+
+    volumes:
+      - /home/user/Workspace/kan/vllm-serving/data/models/Qwen3-Coder-30B-A3B-it-AWQ-4bit:/model
+      - /home/user/.cache/huggingface:/root/.cache/huggingface
+
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: [ "0", "1" ]
+              capabilities: [ gpu ]
+
+    command:
+      - /model
+      - --served-model-name
+      - qwen3-coder-30b-a3b-instruct-awq-4bit
+
+      - --tensor-parallel-size
+      - "2"
+      - --trust-remote-code
+
+      - --max-model-len
+      - 256K
+
+      - --kv-cache-dtype
+      - auto
+      - --gpu-memory-utilization
+      - "0.68"
+
+      - --max-num-seqs
+      - "16"
+      - --max-num-batched-tokens
+      - "1024"
+
+      - --enable-auto-tool-choice
+      - --tool-call-parser
+      - qwen3_coder
+
+      - --async-scheduling
+      - --dtype
+      - auto
+
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+
+      - --generation-config
+      - vllm
+
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -fsS http://127.0.0.1:8003/health || exit 1" ]
+      interval: 60s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  chandra2:
+    image: vllm/vllm-openai:latest
+    container_name: chandra-ocr-2-vllm
+
+    profiles: [ chandra2 ]
+
+    ipc: host
+    network_mode: host
+    restart: "no"
+
+    environment:
+      HF_TOKEN: ${HF_TOKEN:-}
+      HUGGING_FACE_HUB_TOKEN: ${HF_TOKEN:-}
+      VLLM_LOGGING_LEVEL: INFO
+
+      # Chỉ expose GPU 1 cho service này
+      NVIDIA_VISIBLE_DEVICES: "0,1"
+      NVIDIA_DRIVER_CAPABILITIES: "compute,utility"
+
+    volumes:
+      - /home/user/Workspace/kan/vllm-serving/data/models/chandra-ocr-2:/model
+      - /home/user/.cache/huggingface:/root/.cache/huggingface
+
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: [ "1" ]
+              capabilities: [ gpu ]
+
+    command:
+      - /model
+      - --served-model-name
+      - chandra
+
+      - --trust-remote-code
+      - --tensor-parallel-size
+      - "1"
+
+      - --max-model-len
+      - "32768"
+
+      - --dtype
+      - bfloat16
+      - --kv-cache-dtype
+      - auto
+      - --gpu-memory-utilization
+      - "0.6"
+
+      - --max-num-seqs
+      - "8"
+      - --max-num-batched-tokens
+      - "8192"
+
+      - --limit-mm-per-prompt
+      - '{"image":1}'
+
+      - --async-scheduling
+
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8002"
+
+      - --generation-config
+      - vllm
+
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -fsS http://127.0.0.1:8002/health || exit 1" ]
+      interval: 60s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
